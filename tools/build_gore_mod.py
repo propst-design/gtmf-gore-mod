@@ -104,70 +104,71 @@ def build_parts_cfgpack() -> bytes:
          [0.65, 0.0, 0.08, 0.60], 0.12, 1.0, 2.0, *F4102, False, 2.2, 55.0, fourcc_u32('ADV'), False, -1.0],
 
         # --- 155mm HE / Blast billowing crimson-black 3D blood cloud (replaces vanilla blood_big) ---
+        # Note: adv_game @0x0ac578 multiplies all blood_expl emitter sizes by expl_desc vec0.x (1.20x).
         ['blood_big', 'sh_smoke_3d', 'smoke', 'smoke_01_dift', 'smoke_01_norsp', 5,
          [0.0, -0.7, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0],
-         [0.55, 0.55, 0.0, 0.0], [3.40, 3.40, 0.0, 0.0],
+         [0.45, 0.45, 0.0, 0.0], [2.60, 2.60, 0.0, 0.0],
          [0xf56e0808, 0, 0, 0], [0x003a0404, 0xd8520606, 0, 0],
          [1.65, 0.0, 0.12, 1.25], 0.14, 1.0, 4.0, *F4102, False, 2.5, 25.0, fourcc_u32('ADV'), True, -1.0],
 
         # --- 155mm HE dense arterial aerosol spray cloud ---
         ['blood_expl_mist', 'sh_smoke', 'gore_mist', 'gore_02_dift', 'gore_02_norsp', 5,
          [0.0, -1.4, 0.0, 0.0], [0.0, 0.75, 0.25, 0.25], PAD,
-         [0.65, 0.65, 0.0, 0.0], [2.75, 2.75, 0.0, 0.0],
+         [0.55, 0.55, 0.0, 0.0], [2.25, 2.25, 0.0, 0.0],
          [0xf5e8e8e8, 0, 0, 0], [0x00787878, 0xd4b8b8b8, 0, 0],
          [1.05, 0.0, 0.08, 0.85], 0.15, 1.0, 3.0, *F4102, False, 2.8, 90.0, fourcc_u32('ADV'), False, -1.0],
 
-        # --- 155mm HE erupting arterial blood fountain (GBST column) ---
+        # --- 155mm HE erupting arterial blood fountain (GBST column; effective ~3.7m tall at 1.20x) ---
         ['blood_expl_fan', 'sh_dirt', 'gore_fan', 'gore_02_dift', 'gore_02_norsp', 5,
          [0.0, -2.5, 0.0, 0.0], [0.0, 0.25, 0.25, 0.25], PAD,
-         [0.95, 1.25, 0.0, 0.0], [2.85, 4.10, 0.0, 0.0],
+         [0.85, 1.10, 0.0, 0.0], [2.20, 3.10, 0.0, 0.0],
          [0xffe0e0e0, 0, 0, 0], [0x00909090, 0xd8c0c0c0, 0, 0],
          [1.15, 0.0, 0.06, 0.55], 0.22, 1.0, 4.0, *F4102, False, 4.0, 0.0, fourcc_u32('ADV'), False, -1.0],
 
-        # --- Ballistic blood droplets (ADVP gravity + ground bounce/splat) ---
+        # --- Ballistic blood droplets (ADVP gravity + ground bounce; vanilla c1=[0xff..., 0, 0, 0]) ---
         ['blood_sm_droplet', 'sh_dirt_sm', 'gore_drop', 'gore_02_dift', 'gore_02_norsp', 5,
          [0.0, -9.8, 0.0, 0.0], [0.0, 0.50, 0.125, 0.125], PAD,
          [0.026, 0.026, 0.0, 0.0], [0.022, 0.022, 0.0, 0.0],
-         [0xffe8e8e8, 0, 0, 0], [0x00909090, 0xd0c0c0c0, 0, 0],
+         [0xffe8e8e8, 0, 0, 0], [0xffc0c0c0, 0, 0, 0],
          [1.6, 0.15, 0.35, 0.08], 0.20, 1.0, 4.0, *F4102, False, 0.0, 200.0, fourcc_u32('ADVP'), False, 0.12],
 
         ['blood_big_droplet', 'sh_dirt_sm', 'gore_drop', 'gore_02_dift', 'gore_02_norsp', 5,
          [0.0, -9.8, 0.0, 0.0], [0.0, 0.50, 0.125, 0.125], PAD,
-         [0.042, 0.042, 0.0, 0.0], [0.036, 0.036, 0.0, 0.0],
-         [0xfff0f0f0, 0, 0, 0], [0x00909090, 0xd8c8c8c8, 0, 0],
+         [0.038, 0.038, 0.0, 0.0], [0.034, 0.034, 0.0, 0.0],
+         [0xfff0f0f0, 0, 0, 0], [0xffc8c8c8, 0, 0, 0],
          [2.4, 0.18, 0.45, 0.10], 0.22, 1.0, 4.0, *F4102, False, 0.0, 240.0, fourcc_u32('ADVP'), False, 0.18],
 
         ['blood_expl_droplet', 'sh_dirt_sm', 'gore_drop', 'gore_02_dift', 'gore_02_norsp', 5,
          [0.0, -9.8, 0.0, 0.0], [0.0, 0.50, 0.125, 0.125], PAD,
-         [0.056, 0.056, 0.0, 0.0], [0.046, 0.046, 0.0, 0.0],
-         [0xfff5f5f5, 0, 0, 0], [0x00909090, 0xe0d0d0d0, 0, 0],
+         [0.046, 0.046, 0.0, 0.0], [0.040, 0.040, 0.0, 0.0],
+         [0xfff5f5f5, 0, 0, 0], [0xffd0d0d0, 0, 0, 0],
          [3.6, 0.20, 0.55, 0.12], 0.25, 1.0, 4.0, *F4102, False, 0.0, 280.0, fourcc_u32('ADVP'), False, 0.22],
 
         # --- High-velocity arterial streak clusters ---
         ['blood_streak', 'sh_dirt', 'gore_str', 'gore_02_dift', 'gore_02_norsp', 5,
          [0.0, -9.8, 0.0, 0.0], [0.50, 0.50, 0.125, 0.125], PAD,
-         [0.10, 0.10, 0.0, 0.0], [0.16, 0.16, 0.0, 0.0],
+         [0.09, 0.09, 0.0, 0.0], [0.15, 0.15, 0.0, 0.0],
          [0xffe8e8e8, 0, 0, 0], [0x00888888, 0xd0c0c0c0, 0, 0],
          [1.4, 0.0, 0.25, 0.35], 0.18, 1.0, 4.0, *F4102, False, 0.0, 180.0, fourcc_u32('ADV'), False, -1.0],
 
         ['blood_expl_streak', 'sh_dirt', 'gore_str', 'gore_02_dift', 'gore_02_norsp', 5,
          [0.0, -9.8, 0.0, 0.0], [0.50, 0.50, 0.125, 0.125], PAD,
-         [0.16, 0.16, 0.0, 0.0], [0.28, 0.28, 0.0, 0.0],
+         [0.14, 0.14, 0.0, 0.0], [0.24, 0.24, 0.0, 0.0],
          [0xfff2f2f2, 0, 0, 0], [0x00888888, 0xd8c8c8c8, 0, 0],
          [2.1, 0.0, 0.35, 0.45], 0.22, 1.0, 4.0, *F4102, False, 0.0, 220.0, fourcc_u32('ADV'), False, -1.0],
 
-        # --- 155mm HE Tumbling Meaty Gore Chunks (ADVP: -9.8 gravity, bounce, settle on crater ground!) ---
+        # --- 155mm HE Tumbling Meaty Gore Chunks (ADVP: vanilla c1=[0xff..., 0, 0, 0], effective ~0.12m) ---
         ['gore_chunk', 'sh_dirt', 'gore_chk', 'gore_02_dift', 'gore_02_norsp', 5,
          [0.0, -9.8, 0.0, 0.0], [0.0, 0.625, 0.125, 0.125], PAD,
-         [0.13, 0.13, 0.0, 0.0], [0.13, 0.13, 0.0, 0.0],
-         [0xfff0f0f0, 0, 0, 0], [0x00a8a8a8, 0xffd8d8d8, 0, 0],
+         [0.10, 0.10, 0.0, 0.0], [0.10, 0.10, 0.0, 0.0],
+         [0xfff0f0f0, 0, 0, 0], [0xffc8c8c8, 0, 0, 0],
          [20.0, 0.30, 0.60, 0.45], 0.25, 1.0, 4.0, *F4102, False, 0.0, 340.0, fourcc_u32('ADVP'), False, 0.28],
 
-        # --- 155mm HE Shredded Blood-Soaked Uniform Cloth Rags ---
+        # --- 155mm HE Shredded Blood-Soaked Uniform Cloth Rags (EDIR + ADVP, effective ~0.18m) ---
         ['gore_rag', 'sh_dirt', 'gore_chk', 'gore_02_dift', 'gore_02_norsp', 5,
          [0.0, -6.2, 0.0, 0.0], [0.50, 0.625, 0.125, 0.125], PAD,
-         [0.20, 0.20, 0.0, 0.0], [0.20, 0.20, 0.0, 0.0],
-         [0xfff0f0f0, 0, 0, 0], [0x00a8a8a8, 0xffd0d0d0, 0, 0],
+         [0.15, 0.15, 0.0, 0.0], [0.15, 0.15, 0.0, 0.0],
+         [0xfff0f0f0, 0, 0, 0], [0xffc0c0c0, 0, 0, 0],
          [16.0, 0.35, 0.80, 0.50], 0.20, 1.0, 4.0, *F4102, False, 0.0, 210.0, fourcc_u32('ADVP'), False, 0.15],
 
         # --- Ground Decals (sh_dirt_rnd, DEC, full-battle persistence, wet norsp) ---
@@ -185,10 +186,10 @@ def build_parts_cfgpack() -> bytes:
          [0xffe8e8e8, 0, 0, 0], [0x00989898, 0xdcb0b0b0, 0, 0],
          [3600.0, 1.8, 0.10, 2.0], 0.25, 1.0, 4.0, *F4102, False, 3.0, 0.0, fourcc_u32('DEC'), False, -1.0],
 
-        # Lethal heavy kinetic splatter (MG / AT rifle / heavy shrapnel)
+        # Lethal heavy kinetic splatter (MG / AT rifle / heavy shrapnel; effective ~2.65m at 1.15x)
         ['round_blood_big', 'sh_dirt_rnd', 'gore_dec', 'gore_01_dift', 'gore_01_norsp', 5,
          [0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.25, 0.25], PAD,
-         [1.10, 0.0, 1.10, 0.0], [2.65, 0.0, 2.65, 0.0],
+         [1.00, 0.0, 1.00, 0.0], [2.30, 0.0, 2.30, 0.0],
          [0xfff0f0f0, 0, 0, 0], [0x00989898, 0xe4b8b8b8, 0, 0],
          [3600.0, 1.8, 0.10, 2.0], 0.25, 1.0, 4.0, *F4102, False, 3.0, 0.0, fourcc_u32('DEC'), False, -1.0],
 
@@ -199,17 +200,17 @@ def build_parts_cfgpack() -> bytes:
          [0xffd8d8d8, 0, 0, 0], [0x00909090, 0xecb0b0b0, 0, 0],
          [3600.0, 5.5, 0.10, 2.5], 0.15, 1.0, 4.0, *F4102, False, 4.0, 0.0, fourcc_u32('DEC'), False, -1.0],
 
-        # 155mm HE brutal primary blast core splatter
+        # 155mm HE brutal primary blast core splatter (effective ~1.5m -> 3.84m at 1.20x)
         ['round_blood', 'sh_dirt_rnd', 'gore_dec', 'gore_01_dift', 'gore_01_norsp', 5,
          [0.0, 0.0, 0.0, 0.0], [0.0, 0.50, 0.25, 0.25], PAD,
-         [1.65, 0.0, 1.65, 0.0], [4.40, 0.0, 4.40, 0.0],
+         [1.25, 0.0, 1.25, 0.0], [3.20, 0.0, 3.20, 0.0],
          [0xfff2f2f2, 0, 0, 0], [0x00989898, 0xe8b8b8b8, 0, 0],
          [3600.0, 1.2, 0.10, 2.0], 0.25, 1.0, 4.0, *F4102, False, 3.5, 0.0, fourcc_u32('DEC'), False, -1.0],
 
-        # 155mm HE wide chaotic crater-rim scatter ring (layered via '+' with round_blood!)
+        # 155mm HE wide chaotic crater-rim scatter ring (effective ~2.16m -> 5.28m at 1.20x)
         ['round_blood_expl_ring', 'sh_dirt_rnd', 'gore_dec', 'gore_01_dift', 'gore_01_norsp', 5,
          [0.0, 0.0, 0.0, 0.0], [0.0, 0.75, 0.25, 0.25], PAD,
-         [2.40, 0.0, 2.40, 0.0], [6.20, 0.0, 6.20, 0.0],
+         [1.80, 0.0, 1.80, 0.0], [4.40, 0.0, 4.40, 0.0],
          [0xffe8e8e8, 0, 0, 0], [0x00909090, 0xdcb0b0b0, 0, 0],
          [3600.0, 1.0, 0.10, 2.0], 0.25, 1.0, 4.0, *F4102, False, 3.5, 0.0, fourcc_u32('DEC'), False, -1.0],
     ]
@@ -223,10 +224,10 @@ def build_parts_cfgpack() -> bytes:
     wint_decals = [
         ('round_blood_drop',      [0.0, 0.0,  0.25, 0.25], [0.32, 0.0, 0.32, 0.0], [0.68, 0.0, 0.68, 0.0], 2400.0, 1.5, 0.20, 3.0),
         ('round_blood_sm',        [0.0, 0.0,  0.25, 0.25], [0.80, 0.0, 0.80, 0.0], [1.75, 0.0, 1.75, 0.0], 3600.0, 1.8, 0.25, 3.0),
-        ('round_blood_big',       [0.0, 0.0,  0.25, 0.25], [1.10, 0.0, 1.10, 0.0], [2.65, 0.0, 2.65, 0.0], 3600.0, 1.8, 0.25, 3.0),
+        ('round_blood_big',       [0.0, 0.0,  0.25, 0.25], [1.00, 0.0, 1.00, 0.0], [2.30, 0.0, 2.30, 0.0], 3600.0, 1.8, 0.25, 3.0),
         ('round_blood_pool',      [0.0, 0.25, 0.25, 0.25], [0.35, 0.0, 0.35, 0.0], [2.10, 0.0, 2.10, 0.0], 3600.0, 5.5, 0.15, 4.0),
-        ('round_blood',           [0.0, 0.50, 0.25, 0.25], [1.65, 0.0, 1.65, 0.0], [4.40, 0.0, 4.40, 0.0], 3600.0, 1.2, 0.25, 3.5),
-        ('round_blood_expl_ring', [0.0, 0.75, 0.25, 0.25], [2.40, 0.0, 2.40, 0.0], [6.20, 0.0, 6.20, 0.0], 3600.0, 1.0, 0.25, 3.5),
+        ('round_blood',           [0.0, 0.50, 0.25, 0.25], [1.25, 0.0, 1.25, 0.0], [3.20, 0.0, 3.20, 0.0], 3600.0, 1.2, 0.25, 3.5),
+        ('round_blood_expl_ring', [0.0, 0.75, 0.25, 0.25], [1.80, 0.0, 1.80, 0.0], [4.40, 0.0, 4.40, 0.0], 3600.0, 1.0, 0.25, 3.5),
     ]
     for nm, uv, sz0, sz1, life_s, fade_in, f14, f22 in wint_decals:
         wrow = [
@@ -264,7 +265,7 @@ def build_parts_cfgpack() -> bytes:
         ['blood_expl_spray',      True,  fourcc_u32('EDIR'), -1.0, True, 52.0, 'blood_expl_droplet',    False],
         ['blood_expl_streaks',    True,  fourcc_u32('EDIR'), -1.0, True, 28.0, 'blood_expl_streak',     False],
         ['gore_expl_chunks',      True,  fourcc_u32('EDIR'), -1.0, True, 22.0, 'gore_chunk',            False],
-        ['gore_expl_rags',        False, fourcc_u32('RNDB'), -1.0, True, 14.0, 'gore_rag',              False],
+        ['gore_expl_rags',        True,  fourcc_u32('EDIR'), -1.0, True, 14.0, 'gore_rag',              False],
         ['round_blood',           False, fourcc_u32('PLAN'), -1.0, True,  1.0, 'round_blood',           False],
         ['round_blood_expl_ring', False, fourcc_u32('PLAN'), -1.0, True,  1.0, 'round_blood_expl_ring', False],
     ]
@@ -291,13 +292,13 @@ def build_sfx_cfgpack() -> bytes:
         # 2. Heavy kinetic kills (MG / AT rifle / heavy fragment): distinct heavy mist + directional spray + wider splatter
         ['blood_big',
          'blood_big_mist', 'blood_big_spray', 'blood_big_streaks', 'round_blood_big', '', '', '', '',
-         [1.15, 1.15, 1.0, 0.0], [1.2, 1.2, 1.2, 0.0], [0.0, 0.0, 0.0, 0.0], '', '', [0, 0, 0, 0]],
+         [1.15, 1.15, 1.0, 0.0], [1.0, 1.0, 1.0, 0.0], [0.0, 0.0, 0.0, 0.0], '', '', [0, 0, 0, 0]],
 
         # 3. 155mm HE / Direct Shell / Mine / Artillery Blast Kills: ALL 8 SLOTS + '+'-chained double crater splatter!
         ['blood_expl',
          'blood_big', 'blood_expl_mist', 'blood_expl_fan', 'blood_expl_spray',
          'blood_expl_streaks', 'gore_expl_chunks', 'gore_expl_rags', 'round_blood+round_blood_expl_ring',
-         [1.45, 1.35, 1.0, 0.0], [1.6, 2.2, 1.6, 0.0], [0.0, 0.0, 0.0, 0.0], '', '', [0, 0, 0, 0]],
+         [1.20, 1.20, 1.0, 0.0], [1.0, 1.0, 1.0, 0.0], [0.0, 0.0, 0.0, 0.0], '', '', [0, 0, 0, 0]],
 
         # 4. Wounded soldier bleeding drip trail
         ['blood_drop',
