@@ -1,9 +1,13 @@
 """Build standalone Grounded Blood & HE Gore addon (data/addons/gore_mod/) for Graviteam Tactics: Mius-Front.
 
 Architecture:
-  - Preserves ALL vanilla non-blood entries in tabs/parts and tabs/sfx.
-  - Zero overlap with tiger2 addon or any DLC configs; registered alongside existing addons in data/paths.cfgpack.
+  - Preserves ALL vanilla non-blood entries in tabs/parts and tabs/sfx (3-way AZCF auto-merge safe).
+  - Zero overlap with tiger2 addon or any DLC configs.
   - 100% cosmetic / deterministic / co-op lockstep safe.
+
+Usage:
+  python gore_mod/tools/build_gore_mod.py              # Build, install to data/addons/gore_mod, and pack dist zip
+  python gore_mod/tools/build_gore_mod.py --pack-only  # Build & pack dist/gtmf-gore-mod-vX.Y.Z.zip without touching data/
 
 Trauma Escalation (matching adv_physic.codelib @0x0e44e0):
   1. Non-lethal wound       -> blood_sm (slot 0 ONLY, r9d=1): restrained dark arterial puff
@@ -18,24 +22,35 @@ Trauma Escalation (matching adv_physic.codelib @0x0e44e0):
                                  - 52 high-velocity radial arcing blood droplets (blood_expl_spray, ADVP gravity)
                                  - 28 flying arterial streak clusters (blood_expl_streaks)
                                  - 22 tumbling dark meaty gore chunks (gore_expl_chunks, ADVP bouncing & settling)
-                                 - 14 tattered blood-soaked uniform rags (gore_expl_rags, fluttering & settling)
+                                 - 14 tattered blood-soaked uniform rags (gore_expl_rags, EDIR + ADVP)
                                  - layered massive blast core + wide crater-rim blood scatter (round_blood+round_blood_expl_ring)
 """
+import argparse
+import json
 import os
-import sys
-import struct
 import shutil
+import struct
+import subprocess
+import sys
+import zipfile
+
+MOD_VERSION = 'v0.1.1'
+MOD_VERSION_NUM = 101
+MOD_AUTHOR = 'propst-design'
+MOD_NAME = 'Grounded Blood & Heavy HE Gore Overhaul'
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 sys.path.insert(0, os.path.join(ROOT, 'tiger2_mod', 'tools'))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from azp3 import extract_by_name, write_azp3
+from azp3 import crc_azp3_check, extract_by_name, write_azp3
 from azcf import parse_azcf, write_azcf
 from atf1 import png_to_atf1
 import gen_textures
 
 MOD_DIR = os.path.join(ROOT, 'data', 'addons', 'gore_mod')
+STAGE_DIR = os.path.join(ROOT, 'gore_mod', 'work', 'stage')
+DIST_DIR = os.path.join(ROOT, 'gore_mod', 'dist')
 WORK_TEX = os.path.join(ROOT, 'gore_mod', 'work', 'tex')
 WORK_DDS = os.path.join(ROOT, 'gore_mod', 'work', 'dds')
 BACKUP_PATHS = os.path.join(ROOT, 'gore_mod', 'backup', 'paths.cfgpack.before_gore')
@@ -56,6 +71,36 @@ def upsert_row(rows: list, new_row: list):
     rows.append(new_row)
 
 
+def assert_game_not_running():
+    """Refuse to mutate data/paths.cfgpack or live addons while starter_x64.exe holds file handles."""
+    try:
+        out = subprocess.check_output(
+            ['tasklist', '/FI', 'IMAGENAME eq starter_x64.exe', '/NH'],
+            text=True, stderr=subprocess.DEVNULL,
+        )
+        if 'starter_x64.exe' in out.lower():
+            raise RuntimeError(
+                'starter_x64.exe is currently running! Close the game before installing/uninstalling, '
+                'or run with --pack-only to build the release zip safely.'
+            )
+    except FileNotFoundError:
+        pass
+
+
+def atomic_write_azcf(path: str, doc: dict):
+    """Serialize, round-trip verify, and atomically swap an AZCF file."""
+    blob = write_azcf(doc)
+    parsed = parse_azcf(blob)
+    assert parsed['name'] == doc['name'], 'AZCF round-trip doc name mismatch'
+    assert len(parsed['blocks']) == len(doc['blocks']), 'AZCF round-trip block count mismatch'
+    tmp_path = path + '.tmp'
+    with open(tmp_path, 'wb') as f:
+        f.write(blob)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp_path, path)
+
+
 def build_desc_addpack() -> bytes:
     orig = parse_azcf(open(os.path.join(ROOT, 'data', 'addons', 'op_victory', 'desc.addpack'), 'rb').read())
     b1 = orig['blocks'][1]
@@ -64,14 +109,14 @@ def build_desc_addpack() -> bytes:
         if k == 'path':
             v = 'gore_mod'
         elif k == 'authors':
-            v = 'Custom Mod'
+            v = MOD_AUTHOR
         elif k == 'version':
-            v = 100
+            v = MOD_VERSION_NUM
         kv1.append((k, ch, v))
     b1['kv'] = kv1
     orig['name'] = 'gore_mod_desc'
-    orig['blocks'][2]['kv'] = [('desc', 's', 'Grounded Blood & Heavy HE Gore Overhaul')]
-    orig['blocks'][3]['kv'] = [('desc', 's', 'Grounded Blood & Heavy HE Gore Overhaul')]
+    orig['blocks'][2]['kv'] = [('desc', 's', MOD_NAME)]
+    orig['blocks'][3]['kv'] = [('desc', 's', MOD_NAME)]
     return write_azcf(orig)
 
 
@@ -87,6 +132,9 @@ def build_parts_cfgpack() -> bytes:
     # =========================================================================
     # 1. PARTICLE DEFINITIONS (parts_desc) — Summer / Autumn / Default
     # Schema: sssssuvvvvvaavfffuuuubffubf
+    #   [2]  = real gos_misc.flatdata mesh (NEVER invent mesh names!)
+    #   [26] = camera view-distance fade/cull factor (adv_render +0x1B0 @0x35698):
+    #          <=0.0 (-1.0) = never culled; 0.07..0.83 = LOD cull range (higher = visible further!)
     # =========================================================================
     new_parts = [
         # --- Small-arms / non-lethal wound mist (restrained & crisp!) ---
@@ -126,50 +174,51 @@ def build_parts_cfgpack() -> bytes:
          [1.15, 0.0, 0.06, 0.55], 0.22, 1.0, 4.0, *F4102, False, 4.0, 0.0, fourcc_u32('ADV'), False, -1.0],
 
         # --- Ballistic blood droplets (ADVP gravity + ground bounce; vanilla c1=[0xff..., 0, 0, 0]) ---
+        # f26 calibrated to vanilla ext_dirt_sm (0.30) .. ext_dirt (0.70) so spray stays visible at tactical zoom!
         ['blood_sm_droplet', 'sh_dirt_sm', 'sfx_01e', 'gore_02_dift', 'gore_02_norsp', 5,
          [0.0, -9.8, 0.0, 0.0], [0.0, 0.50, 0.125, 0.125], PAD,
          [0.026, 0.026, 0.0, 0.0], [0.022, 0.022, 0.0, 0.0],
          [0xffe8e8e8, 0, 0, 0], [0xffc0c0c0, 0, 0, 0],
-         [1.6, 0.15, 0.35, 0.08], 0.20, 1.0, 4.0, *F4102, False, 0.0, 200.0, fourcc_u32('ADVP'), False, 0.12],
+         [1.6, 0.15, 0.35, 0.08], 0.20, 1.0, 4.0, *F4102, False, 0.0, 200.0, fourcc_u32('ADVP'), False, 0.35],
 
         ['blood_big_droplet', 'sh_dirt_sm', 'sfx_01e', 'gore_02_dift', 'gore_02_norsp', 5,
          [0.0, -9.8, 0.0, 0.0], [0.0, 0.50, 0.125, 0.125], PAD,
          [0.038, 0.038, 0.0, 0.0], [0.034, 0.034, 0.0, 0.0],
          [0xfff0f0f0, 0, 0, 0], [0xffc8c8c8, 0, 0, 0],
-         [2.4, 0.18, 0.45, 0.10], 0.22, 1.0, 4.0, *F4102, False, 0.0, 240.0, fourcc_u32('ADVP'), False, 0.18],
+         [2.4, 0.18, 0.45, 0.10], 0.22, 1.0, 4.0, *F4102, False, 0.0, 240.0, fourcc_u32('ADVP'), False, 0.45],
 
         ['blood_expl_droplet', 'sh_dirt_sm', 'sfx_01e', 'gore_02_dift', 'gore_02_norsp', 5,
          [0.0, -9.8, 0.0, 0.0], [0.0, 0.50, 0.125, 0.125], PAD,
          [0.046, 0.046, 0.0, 0.0], [0.040, 0.040, 0.0, 0.0],
          [0xfff5f5f5, 0, 0, 0], [0xffd0d0d0, 0, 0, 0],
-         [3.6, 0.20, 0.55, 0.12], 0.25, 1.0, 4.0, *F4102, False, 0.0, 280.0, fourcc_u32('ADVP'), False, 0.22],
+         [3.6, 0.20, 0.55, 0.12], 0.25, 1.0, 4.0, *F4102, False, 0.0, 280.0, fourcc_u32('ADVP'), False, 0.60],
 
-        # --- High-velocity arterial streak clusters ---
+        # --- High-velocity arterial streak clusters (matches vanilla sfx_01f/ADV wood_chip: c1[1]=0, f26>0) ---
         ['blood_streak', 'sh_dirt', 'sfx_01f', 'gore_02_dift', 'gore_02_norsp', 5,
          [0.0, -9.8, 0.0, 0.0], [0.50, 0.50, 0.125, 0.125], PAD,
          [0.09, 0.09, 0.0, 0.0], [0.15, 0.15, 0.0, 0.0],
-         [0xffe8e8e8, 0, 0, 0], [0x00888888, 0xd0c0c0c0, 0, 0],
-         [1.4, 0.0, 0.25, 0.35], 0.18, 1.0, 4.0, *F4102, False, 0.0, 180.0, fourcc_u32('ADV'), False, -1.0],
+         [0xffe8e8e8, 0, 0, 0], [0x00888888, 0, 0, 0],
+         [1.4, 0.0, 0.25, 0.35], 0.18, 1.0, 4.0, *F4102, False, 0.0, 180.0, fourcc_u32('ADV'), False, 0.50],
 
         ['blood_expl_streak', 'sh_dirt', 'sfx_01f', 'gore_02_dift', 'gore_02_norsp', 5,
          [0.0, -9.8, 0.0, 0.0], [0.50, 0.50, 0.125, 0.125], PAD,
          [0.14, 0.14, 0.0, 0.0], [0.24, 0.24, 0.0, 0.0],
-         [0xfff2f2f2, 0, 0, 0], [0x00888888, 0xd8c8c8c8, 0, 0],
-         [2.1, 0.0, 0.35, 0.45], 0.22, 1.0, 4.0, *F4102, False, 0.0, 220.0, fourcc_u32('ADV'), False, -1.0],
+         [0xfff2f2f2, 0, 0, 0], [0x00888888, 0, 0, 0],
+         [2.1, 0.0, 0.35, 0.45], 0.22, 1.0, 4.0, *F4102, False, 0.0, 220.0, fourcc_u32('ADV'), False, 0.65],
 
-        # --- 155mm HE Tumbling Meaty Gore Chunks (ADVP: vanilla c1=[0xff..., 0, 0, 0], effective ~0.12m) ---
+        # --- 155mm HE Tumbling Meaty Gore Chunks (ADVP: f26=0.75 matching vanilla ext_dirt 0.70, effective ~0.12m) ---
         ['gore_chunk', 'sh_dirt', 'sfx_01f', 'gore_02_dift', 'gore_02_norsp', 5,
          [0.0, -9.8, 0.0, 0.0], [0.0, 0.625, 0.125, 0.125], PAD,
          [0.10, 0.10, 0.0, 0.0], [0.10, 0.10, 0.0, 0.0],
          [0xfff0f0f0, 0, 0, 0], [0xffc8c8c8, 0, 0, 0],
-         [20.0, 0.30, 0.60, 0.45], 0.25, 1.0, 4.0, *F4102, False, 0.0, 340.0, fourcc_u32('ADVP'), False, 0.28],
+         [20.0, 0.30, 0.60, 0.45], 0.25, 1.0, 4.0, *F4102, False, 0.0, 340.0, fourcc_u32('ADVP'), False, 0.75],
 
-        # --- 155mm HE Shredded Blood-Soaked Uniform Cloth Rags (EDIR + ADVP, effective ~0.18m) ---
+        # --- 155mm HE Shredded Blood-Soaked Uniform Cloth Rags (EDIR + ADVP, f26=0.75, effective ~0.18m) ---
         ['gore_rag', 'sh_dirt', 'sfx_01f', 'gore_02_dift', 'gore_02_norsp', 5,
          [0.0, -6.2, 0.0, 0.0], [0.50, 0.625, 0.125, 0.125], PAD,
          [0.15, 0.15, 0.0, 0.0], [0.15, 0.15, 0.0, 0.0],
          [0xfff0f0f0, 0, 0, 0], [0xffc0c0c0, 0, 0, 0],
-         [16.0, 0.35, 0.80, 0.50], 0.20, 1.0, 4.0, *F4102, False, 0.0, 210.0, fourcc_u32('ADVP'), False, 0.15],
+         [16.0, 0.35, 0.80, 0.50], 0.20, 1.0, 4.0, *F4102, False, 0.0, 210.0, fourcc_u32('ADVP'), False, 0.75],
 
         # --- Ground Decals (sh_dirt_rnd, DEC, full-battle persistence, wet norsp) ---
         # Wounded bleeding drips (small dark spots)
@@ -316,7 +365,7 @@ def build_sfx_cfgpack() -> bytes:
     return write_azcf(doc)
 
 
-def build_tex_flatdata() -> str:
+def build_tex_flatdata(out_dir: str) -> str:
     os.makedirs(WORK_DDS, exist_ok=True)
     tex_specs = [
         ('trans_gore_01_dift',     b'DXT5'),
@@ -338,12 +387,102 @@ def build_tex_flatdata() -> str:
         items.append((name, 'texture', 'loc_def', atf))
         print(f"  Packed {name:26s} ({fourcc.decode()}): {len(atf):,} bytes")
 
-    out_fp = os.path.join(MOD_DIR, 'shared', 'packed_data', 'tex_gore.flatdata')
+    out_fp = os.path.join(out_dir, 'shared', 'packed_data', 'tex_gore.flatdata')
     write_azp3(out_fp, items)
     return out_fp
 
 
+def validate_built_addon(addon_dir: str):
+    """Strict verification against vanilla effects.flatdata, gos_misc.flatdata, tex_misc.flatdata & 3-way merge rules."""
+    tabs_fp = os.path.join(addon_dir, 'shared', 'packed_data', 'tabs_gore.flatdata')
+    tex_fp = os.path.join(addon_dir, 'shared', 'packed_data', 'tex_gore.flatdata')
+    desc_fp = os.path.join(addon_dir, 'desc.addpack')
+
+    desc = parse_azcf(open(desc_fp, 'rb').read())
+    assert desc['name'] == 'gore_mod_desc'
+
+    fx = {e['name'] for e in crc_azp3_check(os.path.join(ROOT, 'data', 'common', 'shared', 'packed_data', 'effects.flatdata'))['entries']}
+    gm = {e['name'] for e in crc_azp3_check(os.path.join(ROOT, 'data', 'common', 'shared', 'packed_data', 'gos_misc.flatdata'))['entries']}
+    van_parts = parse_azcf(extract_by_name(VANILLA_TABS, 'parts', 'config', None))
+    van_sfx = parse_azcf(extract_by_name(VANILLA_TABS, 'sfx', 'config', None))
+    van_pairs = {
+        (r[1], r[2])
+        for b in van_parts['blocks'] if b['name'] in ('parts_desc', 'parts_desc_wint')
+        for r in b.get('rows', [])
+    }
+
+    parts = parse_azcf(extract_by_name(tabs_fp, 'parts', 'config', 'loc_def'))
+    sfx = parse_azcf(extract_by_name(tabs_fp, 'sfx', 'config', 'loc_def'))
+
+    # 3-way auto-merge check: schema/fmt & untouched rows preserved
+    for vd, md in ((van_parts, parts), (van_sfx, sfx)):
+        assert len(vd['blocks']) == len(md['blocks'])
+        for vb, mb in zip(vd['blocks'], md['blocks']):
+            assert vb['name'] == mb['name'] and vb['type'] == mb['type'] and vb['fmt'] == mb['fmt']
+            if vb['type'] == 2:
+                vkeys = {r[0] for r in vb.get('rows', [])}
+                mkeys = {r[0] for r in mb.get('rows', [])}
+                assert vkeys.issubset(mkeys), f"Dropped vanilla rows in {vb['name']}: {vkeys - mkeys}"
+
+    pgens = {r[0]: r for r in next(b for b in parts['blocks'] if b['name'] == 'pgens_desc')['rows']}
+    pdesc = {r[0]: r for r in next(b for b in parts['blocks'] if b['name'] == 'parts_desc')['rows']}
+    pwint = {r[0]: r for r in next(b for b in parts['blocks'] if b['name'] == 'parts_desc_wint')['rows']}
+    edesc = {r[0]: r for r in next(b for b in sfx['blocks'] if b['name'] == 'expl_desc')['rows']}
+
+    all_tex = (
+        {e['name'] for e in crc_azp3_check(tex_fp)['entries']}
+        | {e['name'] for e in crc_azp3_check(os.path.join(ROOT, 'data', 'common', 'shared', 'packed_data', 'tex_misc.flatdata'))['entries']}
+    )
+
+    for tbl_name, tbl in (('parts_desc', pdesc), ('parts_desc_wint', pwint)):
+        for nm, pr in tbl.items():
+            assert pr[1] in fx, f"{tbl_name}.{nm}: unknown shader {pr[1]}"
+            assert pr[2] in gm, f"{tbl_name}.{nm}: unknown mesh {pr[2]} (NOT in gos_misc.flatdata)"
+            assert (pr[1], pr[2]) in van_pairs, f"{tbl_name}.{nm}: unverified (shader, mesh) {(pr[1], pr[2])}"
+
+    for bname in ('blood_sm', 'blood_big', 'blood_expl', 'blood_drop', 'blood_pool'):
+        gens = [g for s in edesc[bname][1:9] if s for g in s.split('+')]
+        assert 1 <= len(gens) <= 12, f"{bname}: generator count {len(gens)} out of bounds"
+        for g in gens:
+            assert g in pgens, f"Missing generator {g}"
+            gr = pgens[g]
+            pr = pdesc[gr[6]]
+            assert ('trans_' + pr[3]) in all_tex or ('reg_' + pr[3]) in all_tex, f"Missing dift {pr[3]}"
+            if pr[4]:
+                assert ('bump_' + pr[4]) in all_tex, f"Missing norsp {pr[4]}"
+            assert tuple(pr[17:21]) == (4, 1, 0, 2), f"Unexpected frame tuple on {pr[0]}"
+            tag = struct.pack('<I', pr[24]).decode('ascii', 'replace').strip('\0')
+            if tag == 'ADVP':
+                assert gr[1] is True, f"ADVP {pr[0]} must have ext_parts=True"
+                assert (pr[12][0] >> 24) == 0xff and pr[12][1] == 0, f"ADVP {pr[0]} must use opaque single-stop c1"
+                assert pr[26] >= 0.30, f"ADVP {pr[0]} f26={pr[26]} too aggressively distance-culled"
+            if gr[1]:
+                assert pr[26] > 0.0, f"ext_parts=True generator {g} should have positive f26 cull factor"
+
+    print("Validation PASSED: all meshes, shaders, textures, ADVP/f26 invariants, and 3-way merge rules verified.")
+
+
+def build_release_zip(addon_dir: str) -> str:
+    os.makedirs(DIST_DIR, exist_ok=True)
+    zip_path = os.path.join(DIST_DIR, f'gtmf-gore-mod-{MOD_VERSION}.zip')
+    manifest = {
+        'id': 'gore_mod',
+        'name': MOD_NAME,
+        'author': MOD_AUTHOR,
+        'version': MOD_VERSION,
+        'addon_folder': 'gore_mod',
+    }
+    with zipfile.ZipFile(zip_path, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
+        zf.writestr('gtmf_mod.json', json.dumps(manifest, indent=2) + '\n')
+        zf.write(os.path.join(addon_dir, 'desc.addpack'), 'desc.addpack')
+        zf.write(os.path.join(addon_dir, 'shared', 'packed_data', 'tabs_gore.flatdata'), 'shared/packed_data/tabs_gore.flatdata')
+        zf.write(os.path.join(addon_dir, 'shared', 'packed_data', 'tex_gore.flatdata'), 'shared/packed_data/tex_gore.flatdata')
+    print(f"Wrote release zip: {zip_path} ({os.path.getsize(zip_path):,} bytes)")
+    return zip_path
+
+
 def register_in_paths_cfgpack():
+    assert_game_not_running()
     paths_fp = os.path.join(ROOT, 'data', 'paths.cfgpack')
     os.makedirs(os.path.dirname(BACKUP_PATHS), exist_ok=True)
     if not os.path.exists(BACKUP_PATHS):
@@ -353,30 +492,38 @@ def register_in_paths_cfgpack():
     doc = parse_azcf(open(paths_fp, 'rb').read())
     objman = doc['blocks'][1]
     rows = [r for r in objman['rows'] if r[0] != 'data\\addons\\gore_mod']
-    # Insert at top with priority 5 (coexists cleanly with tiger2 at priority 5, zero config overlap!)
     rows.insert(0, ['data\\addons\\gore_mod', 5])
     objman['rows'] = rows
-    with open(paths_fp, 'wb') as f:
-        f.write(write_azcf(doc))
-    print("Registered data\\addons\\gore_mod (priority 5) in data/paths.cfgpack")
+    atomic_write_azcf(paths_fp, doc)
+    print("Atomically registered data\\addons\\gore_mod (priority 5) in data/paths.cfgpack")
 
 
 def write_helper_scripts():
     uninstall_py = os.path.join(ROOT, 'gore_mod', 'tools', 'uninstall_gore_mod.py')
     with open(uninstall_py, 'w', encoding='utf-8') as f:
         f.write(
-'''"""Cleanly remove data\\\\addons\\\\gore_mod from data/paths.cfgpack (preserving tiger2 and all other addons)."""
-import os, sys, shutil
+'''"""Cleanly remove data\\\\addons\\\\gore_mod from data/paths.cfgpack (preserving all other addons)."""
+import os, sys, shutil, subprocess
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 sys.path.insert(0, os.path.join(ROOT, 'tiger2_mod', 'tools'))
 from azcf import parse_azcf, write_azcf
+
+out = subprocess.check_output(['tasklist', '/FI', 'IMAGENAME eq starter_x64.exe', '/NH'], text=True, stderr=subprocess.DEVNULL)
+if 'starter_x64.exe' in out.lower():
+    raise RuntimeError('starter_x64.exe is running! Close the game before uninstalling.')
 
 paths_fp = os.path.join(ROOT, 'data', 'paths.cfgpack')
 doc = parse_azcf(open(paths_fp, 'rb').read())
 objman = doc['blocks'][1]
 objman['rows'] = [r for r in objman['rows'] if r[0] != 'data\\\\addons\\\\gore_mod']
-with open(paths_fp, 'wb') as out:
-    out.write(write_azcf(doc))
+blob = write_azcf(doc)
+parse_azcf(blob)  # round-trip verify before swap
+tmp = paths_fp + '.tmp'
+with open(tmp, 'wb') as f:
+    f.write(blob)
+    f.flush()
+    os.fsync(f.fileno())
+os.replace(tmp, paths_fp)
 
 mod_dir = os.path.join(ROOT, 'data', 'addons', 'gore_mod')
 if os.path.exists(mod_dir):
@@ -385,20 +532,28 @@ print("gore_mod cleanly uninstalled (other addons preserved).")
 ''')
 
     with open(os.path.join(ROOT, 'gore_mod', 'rebuild.bat'), 'w', encoding='utf-8') as f:
-        f.write('@echo off\ncd /d "%~dp0.."\n"tiger2_mod\\.venv\\Scripts\\python.exe" "gore_mod\\tools\\build_gore_mod.py"\npause\n')
+        f.write('@echo off\ncd /d "%~dp0.."\n"tiger2_mod\\.venv\\Scripts\\python.exe" "gore_mod\\tools\\build_gore_mod.py" %*\npause\n')
 
     with open(os.path.join(ROOT, 'gore_mod', 'uninstall.bat'), 'w', encoding='utf-8') as f:
         f.write('@echo off\ncd /d "%~dp0.."\n"tiger2_mod\\.venv\\Scripts\\python.exe" "gore_mod\\tools\\uninstall_gore_mod.py"\npause\n')
 
 
 def main():
-    os.makedirs(os.path.join(MOD_DIR, 'shared', 'packed_data'), exist_ok=True)
+    ap = argparse.ArgumentParser(description='Build and package Grounded Blood & Heavy HE Gore Overhaul.')
+    ap.add_argument('--pack-only', action='store_true',
+                    help='Build staging files and dist release zip without installing to data/addons or mutating data/paths.cfgpack')
+    args = ap.parse_args()
+
+    out_dir = STAGE_DIR if args.pack_only else MOD_DIR
+    if not args.pack_only:
+        assert_game_not_running()
+    os.makedirs(os.path.join(out_dir, 'shared', 'packed_data'), exist_ok=True)
 
     print("=== Step 1: Generating textures ===")
     gen_textures.main()
 
     print("\n=== Step 2: Writing desc.addpack ===")
-    with open(os.path.join(MOD_DIR, 'desc.addpack'), 'wb') as f:
+    with open(os.path.join(out_dir, 'desc.addpack'), 'wb') as f:
         f.write(build_desc_addpack())
 
     print("\n=== Step 3: Building tabs_gore.flatdata (parts + sfx) ===")
@@ -406,18 +561,26 @@ def main():
         ('parts', 'config', 'loc_def', build_parts_cfgpack()),
         ('sfx',   'config', 'loc_def', build_sfx_cfgpack()),
     ]
-    tabs_out = os.path.join(MOD_DIR, 'shared', 'packed_data', 'tabs_gore.flatdata')
+    tabs_out = os.path.join(out_dir, 'shared', 'packed_data', 'tabs_gore.flatdata')
     write_azp3(tabs_out, tabs_items)
     print(f"Wrote {tabs_out} ({os.path.getsize(tabs_out):,} bytes)")
 
     print("\n=== Step 4: Building tex_gore.flatdata ===")
-    tex_out = build_tex_flatdata()
+    tex_out = build_tex_flatdata(out_dir)
     print(f"Wrote {tex_out} ({os.path.getsize(tex_out):,} bytes)")
 
-    print("\n=== Step 5: Registering in data/paths.cfgpack & writing scripts ===")
-    register_in_paths_cfgpack()
+    print("\n=== Step 5: Validating built addon ===")
+    validate_built_addon(out_dir)
+
+    print("\n=== Step 6: Packing release zip ===")
+    build_release_zip(out_dir)
+
+    print("\n=== Step 7: Updating helper scripts" + (" (pack-only: skipping live install)" if args.pack_only else " & registering in data/paths.cfgpack") + " ===")
     write_helper_scripts()
-    print("\nDONE: gore_mod built and installed cleanly!")
+    if not args.pack_only:
+        register_in_paths_cfgpack()
+
+    print(f"\nDONE: gore_mod {MOD_VERSION} built and verified cleanly!")
 
 
 if __name__ == '__main__':
