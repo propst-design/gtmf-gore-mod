@@ -1,5 +1,7 @@
 # Grounded Blood & Heavy HE Gore Overhaul — Graviteam Tactics: Mius-Front
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 A standalone, 100% cosmetic, co-op lockstep-safe blood and heavy-ordnance trauma overhaul for **Graviteam Tactics: Mius-Front**.
 
 - Preserves **all** vanilla non-blood entries in `tabs/parts` and `tabs/sfx`.
@@ -27,3 +29,9 @@ A standalone, 100% cosmetic, co-op lockstep-safe blood and heavy-ordnance trauma
 4. **Lethal heavy kinetic (MG / ATR / heavy shrapnel):** Heavier dark mist, fast arterial spray, streaks, and directional splatter.
 5. **Corpse blood pool:** Slow-growing deep venous pool lasting the full battle (`3600s+`) with wet normal/specular response.
 6. **Lethal HE / 155mm / Direct Shell / Mine:** Full 8-slot chained blast trauma — billowing crimson-black aerosol cloud, dense arterial spray, erupting blood column, radial arcing droplets, arterial streak clusters, tumbling gore chunks with bouncing/settling physics, tattered blood-soaked uniform rags, and layered crater-rim splatter.
+
+---
+
+## License
+
+This project is open source under the [MIT License](LICENSE). Community mod, not affiliated with Graviteam.
