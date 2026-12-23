@@ -1,6 +1,9 @@
 # Grounded Blood & Heavy HE Gore Overhaul — Graviteam Tactics: Mius-Front
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) ![Status: Early WIP](https://img.shields.io/badge/Status-Early%20WIP-orange.svg)
+
+> [!WARNING]
+> **Early Work-in-Progress (WIP):** This mod is in active early development. Expect rough edges, bugs, and frequent changes as features are tested and refined. Please back up any important campaign saves before use and report issues on the [Issues](https://github.com/propst-design/gtmf-gore-mod/issues) page.
 
 A standalone, 100% cosmetic, co-op lockstep-safe blood and heavy-ordnance trauma overhaul for **Graviteam Tactics: Mius-Front**.
 
