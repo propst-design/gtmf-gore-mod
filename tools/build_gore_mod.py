@@ -34,7 +34,7 @@ import subprocess
 import sys
 import zipfile
 
-MOD_VERSION = 'v0.1.1'
+MOD_VERSION = 'v0.1.2'
 MOD_VERSION_NUM = 101
 MOD_AUTHOR = 'propst-design'
 MOD_NAME = 'Grounded Blood & Heavy HE Gore Overhaul'
@@ -472,8 +472,12 @@ def build_release_zip(addon_dir: str) -> str:
         'version': MOD_VERSION,
         'addon_folder': 'gore_mod',
     }
+    credits_fp = os.path.join(ROOT, 'gore_mod', 'CREDITS.txt')  # license scope: must ship in every release
+    if not os.path.isfile(credits_fp) or os.path.getsize(credits_fp) == 0:
+        raise RuntimeError(f'Missing or empty required credits file: {credits_fp}')
     with zipfile.ZipFile(zip_path, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
         zf.writestr('gtmf_mod.json', json.dumps(manifest, indent=2) + '\n')
+        zf.write(credits_fp, 'CREDITS.txt')
         zf.write(os.path.join(addon_dir, 'desc.addpack'), 'desc.addpack')
         zf.write(os.path.join(addon_dir, 'shared', 'packed_data', 'tabs_gore.flatdata'), 'shared/packed_data/tabs_gore.flatdata')
         zf.write(os.path.join(addon_dir, 'shared', 'packed_data', 'tex_gore.flatdata'), 'shared/packed_data/tex_gore.flatdata')

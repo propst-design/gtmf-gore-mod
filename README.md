@@ -19,7 +19,7 @@ A standalone, 100% cosmetic, co-op lockstep-safe blood and heavy-ordnance trauma
 2. Click **Get Mods** -> click **Install** next to **Grounded Blood & Heavy HE Gore Overhaul**.
 
 ### Manual / Drag-and-Drop Install
-1. Download **`gtmf-gore-mod-v0.1.1.zip`** from [Releases](../../releases/latest).
+1. Download **`gtmf-gore-mod-v0.1.2.zip`** from [Releases](../../releases/latest).
 2. Drag and drop the `.zip` straight onto **GTMF Mod Manager** and toggle it **ON**.
 
 ---
@@ -37,4 +37,8 @@ A standalone, 100% cosmetic, co-op lockstep-safe blood and heavy-ordnance trauma
 
 ## License
 
-This project is open source under the [MIT License](LICENSE). Community mod, not affiliated with Graviteam.
+The scripts and original gore atlases are open source under the [MIT License](LICENSE).
+
+The release also contains modified versions of Graviteam's own blood, burn and uniform textures and effects tables. **The MIT License does not cover that content.** It belongs to Graviteam, and this mod grants no rights to reuse it. See [CREDITS.txt](CREDITS.txt), which also ships inside the release zip, for the full list.
+
+Community mod, not affiliated with or endorsed by Graviteam.

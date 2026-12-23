@@ -1,0 +1,19 @@
+Grounded Blood & Heavy HE Gore Overhaul - Credits and license scope
+===================================================================
+
+ORIGINAL WORK (MIT License)
+The scripts and the original gore atlases (trans_gore_01/02, bump_gore_01/02)
+are by propst-design, MIT License:
+  https://github.com/propst-design/gtmf-gore-mod
+
+GRAVITEAM CONTENT (NOT covered by the MIT License)
+The release also contains modified versions of Graviteam Tactics: Mius-Front
+game content, included only so the mod can work:
+  - Blood and burn overlays: trans_hblood_dift, trans_hburn_dift
+  - Uniform textures: reg_ghum_body_dift, reg_ghum_body_sum_dift,
+    reg_rhum_body_dift, reg_rhum_body_sum_dift
+  - Effects tables: parts, sfx
+The underlying game content belongs to Graviteam. This mod grants no
+rights to reuse it.
+
+Community mod, not affiliated with or endorsed by Graviteam.
