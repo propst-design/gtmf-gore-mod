@@ -34,8 +34,8 @@ import subprocess
 import sys
 import zipfile
 
-MOD_VERSION = 'v0.1.2'
-MOD_VERSION_NUM = 101
+MOD_VERSION = 'v0.2.0'
+MOD_VERSION_NUM = 200
 MOD_AUTHOR = 'propst-design'
 MOD_NAME = 'Grounded Blood & Heavy HE Gore Overhaul'
 
@@ -286,6 +286,20 @@ def build_parts_cfgpack() -> bytes:
             [life_s, fade_in, 0.10, 2.0], f14, 1.0, 4.0, *F4102, False, f22, 0.0, fourcc_u32('DEC'), False, -1.0,
         ]
         upsert_row(pdesc_wint['rows'], wrow)
+
+    # Winter snow contrast overrides for arterial mist clouds
+    wint_mist = [
+        ('blood_sm',        [0.24, 0.24, 0.0, 0.0], [0.68, 0.68, 0.0, 0.0], 0.48, 0.45, 0.10, 1.0, 2.0, 40.0),
+        ('blood_big_mist',  [0.36, 0.36, 0.0, 0.0], [1.25, 1.25, 0.0, 0.0], 0.65, 0.60, 0.12, 2.0, 2.2, 55.0),
+        ('blood_expl_mist', [0.55, 0.55, 0.0, 0.0], [2.25, 2.25, 0.0, 0.0], 1.05, 0.85, 0.15, 3.0, 2.8, 90.0),
+    ]
+    for nm, sz0, sz1, life_s, f13_3, f14, f16, f22, f23 in wint_mist:
+        upsert_row(pdesc_wint['rows'], [
+            nm, 'sh_smoke', 'sfx_01', 'gore_02_dift', 'gore_02_norsp', 5,
+            [0.0, -1.8, 0.0, 0.0], [0.0, 0.0, 0.25, 0.25], PAD, sz0, sz1,
+            [0xfff4f4f4, 0, 0, 0], [0x00989898, 0xd8c8c8c8, 0, 0],
+            [life_s, 0.0, 0.08, f13_3], f14, 1.0, f16, *F4102, False, f22, f23, fourcc_u32('ADV'), False, -1.0,
+        ])
 
     # =========================================================================
     # 3. PARTICLE GENERATORS (pgens_desc)

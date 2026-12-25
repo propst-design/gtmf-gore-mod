@@ -19,7 +19,7 @@ A standalone, 100% cosmetic, co-op lockstep-safe blood and heavy-ordnance trauma
 2. Click **Get Mods** -> click **Install** next to **Grounded Blood & Heavy HE Gore Overhaul**.
 
 ### Manual / Drag-and-Drop Install
-1. Download **`gtmf-gore-mod-v0.1.2.zip`** from [Releases](../../releases/latest).
+1. Download **`gtmf-gore-mod-v0.2.0.zip`** from [Releases](../../releases/latest).
 2. Drag and drop the `.zip` straight onto **GTMF Mod Manager** and toggle it **ON**.
 
 ---
